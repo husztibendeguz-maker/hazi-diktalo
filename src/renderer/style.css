@@ -1,0 +1,60 @@
+:root { --paper:#f6f4ee; --sheet:#fffefa; --ink:#20242c; --soft:#646a75; --line:#d9d5c9; --blue:#234f9e; --blue-bg:#e6edfa; --red:#b3261e; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { height:100%; margin:0; }
+body { display:grid; grid-template-columns:230px minmax(0,1fr); background:var(--paper); color:var(--ink); font:15px/1.45 "Segoe UI",system-ui,sans-serif; }
+button { font:inherit; color:var(--ink); background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; }
+button:hover { border-color:var(--blue); }
+:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
+.quiet { background:none; border-color:transparent; color:var(--soft); }
+aside { display:flex; flex-direction:column; min-height:0; padding:20px 14px 12px; border-right:1px solid var(--line); }
+h1 { font-size:18px; margin:0 6px 16px; }
+.wide { width:100%; }
+nav { flex:1; overflow:auto; margin:12px 0; }
+nav button { display:block; width:100%; text-align:left; border-color:transparent; background:none; margin-bottom:2px; overflow-wrap:anywhere; }
+nav button small { display:block; color:var(--soft); }
+nav button[aria-current] { background:var(--blue-bg); }
+footer { font-size:12px; color:var(--soft); padding:0 6px; }
+main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.banner { display:flex; align-items:center; gap:14px; padding:10px 24px; background:var(--blue-bg); }
+.banner span { flex:1; }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:18px 24px 12px; }
+#title { flex:1 1 220px; min-width:0; font:600 22px "Segoe UI",sans-serif; color:inherit; background:none; border:0; border-bottom:1px solid transparent; padding:2px 0; }
+#title:hover, #title:focus { border-bottom-color:var(--line); }
+#date { color:var(--soft); }
+.actions { display:flex; flex-wrap:wrap; gap:6px; }
+#scroll { flex:1; overflow:auto; padding:0 24px 20px; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; background:var(--sheet); border:1px solid var(--line); }
+th { position:sticky; top:0; z-index:1; background:var(--sheet); text-align:left; font-size:13px; color:var(--soft); padding:8px 10px; box-shadow:inset 0 -1px var(--line); }
+.num { width:46px; text-align:right; color:var(--soft); font-variant-numeric:tabular-nums; }
+.end { width:44px; }
+td { border-top:1px solid var(--line); vertical-align:top; padding:0; }
+td.num { padding:11px 10px; }
+td.cell { position:relative; border-left:1px solid var(--line); }
+td.cell.live { background:var(--blue-bg); box-shadow:inset 3px 0 var(--blue); }
+textarea { display:block; width:100%; min-height:44px; resize:none; overflow:hidden; border:0; background:none; color:inherit; font:16px/1.4 "Segoe UI",sans-serif; padding:10px 42px 10px 12px; }
+.redo { position:absolute; right:6px; top:7px; width:30px; height:30px; padding:0; border-color:transparent; background:none; opacity:.45; }
+td:hover .redo, .redo:focus-visible { opacity:1; }
+.redo svg { width:16px; height:16px; vertical-align:middle; }
+.note { display:block; padding:0 12px 8px; font-size:13px; color:var(--blue); }
+.note.bad { color:var(--red); }
+.note button { padding:1px 8px; margin-left:6px; }
+.del { margin:6px; width:32px; height:32px; padding:0; }
+#add { margin-top:8px; }
+#bar { display:flex; align-items:center; gap:16px; padding:14px 24px; border-top:1px solid var(--line); background:var(--sheet); }
+#mic { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; padding:11px 20px; white-space:nowrap; }
+#mic:disabled { opacity:.45; cursor:default; }
+#mic[aria-pressed=true] { background:var(--red); border-color:var(--red); }
+#level { width:90px; flex:none; }
+#status { margin:0; }
+#toast { position:fixed; right:24px; bottom:90px; background:var(--ink); color:#fff; border-radius:6px; padding:10px 14px; display:flex; gap:12px; align-items:center; }
+@media print {
+  @page { margin:16mm; }
+  html, body { height:auto; background:#fff; display:block; }
+  aside, .banner, .actions, #bar, #toast, #add, .redo, .del, .end, .note, tr.empty { display:none !important; }
+  main, #scroll { display:block; overflow:visible; padding:0; }
+  header { padding:0 0 12px; }
+  th { position:static; }
+  tr { break-inside:avoid; }
+  textarea { padding:8px; }
+}

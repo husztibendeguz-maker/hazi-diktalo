@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Házi Diktáló</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <h1>Házi Diktáló</h1>
+  <button id="new" class="wide">+ Új házi</button>
+  <nav id="list" aria-label="Házik"></nav>
+  <footer><span id="version"></span> <span id="update-note"></span></footer>
+</aside>
+<main>
+  <div id="update" class="banner" hidden><span></span><button id="update-go">Újraindítás és telepítés</button></div>
+  <div id="model" class="banner" hidden>
+    <span id="model-text">A diktáláshoz egyszer le kell tölteni a nyelvi modellt (kb. 550 MB). Gépelni addig is tudsz.</span>
+    <progress id="model-bar" max="1" value="0" hidden></progress>
+    <button id="model-go">Letöltés</button>
+  </div>
+  <header>
+    <input id="title" aria-label="A házi címe" placeholder="A házi címe" spellcheck="false">
+    <time id="date"></time>
+    <div class="actions">
+      <button id="copy">Másolás</button>
+      <button id="review">Ellenőrzésre másolás</button>
+      <button id="print">Nyomtatás</button>
+      <button id="delete" class="quiet">Törlés</button>
+    </div>
+  </header>
+  <div id="scroll">
+    <table>
+      <thead><tr><th class="num">#</th><th>Magyar</th><th>Angol</th><th class="end"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="add" class="quiet">+ Üres sor</button>
+  </div>
+  <div id="bar">
+    <button id="mic" aria-pressed="false">Diktálás indítása</button>
+    <meter id="level" min="0" max="1" value="0" aria-label="Hangerő"></meter>
+    <p id="status" role="status"></p>
+  </div>
+</main>
+<div id="toast" role="status" hidden><span></span><button hidden>Visszavonás</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

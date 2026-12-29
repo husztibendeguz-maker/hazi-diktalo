@@ -1,0 +1,75 @@
+{
+  "name": "hazi-diktalo",
+  "productName": "Házi Diktáló",
+  "version": "1.0.0",
+  "description": "Fordítós angol házi feladatok rögzítése diktálással",
+  "author": "husztibendeguz-maker",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main/main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/husztibendeguz-maker/hazi-diktalo.git"
+  },
+  "scripts": {
+    "setup": "node scripts/fetch-whisper.mjs",
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "playwright test",
+    "dist": "npm run setup && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "hu.hazidiktalo.app",
+    "artifactName": "Hazi-Diktalo-Setup-${version}.${ext}",
+    "files": [
+      "src/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/whisper",
+        "to": "whisper"
+      },
+      {
+        "from": "THIRD-PARTY.md",
+        "to": "THIRD-PARTY.md"
+      }
+    ],
+    "electronLanguages": [
+      "hu",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Házi Diktáló"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "husztibendeguz-maker",
+        "repo": "hazi-diktalo",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
