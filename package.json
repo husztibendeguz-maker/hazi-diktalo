@@ -1,7 +1,7 @@
 {
   "name": "hazi-diktalo",
   "productName": "Házi Diktáló",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Fordítós angol házi feladatok rögzítése diktálással",
   "author": "husztibendeguz-maker",
   "license": "UNLICENSED",
@@ -28,6 +28,10 @@
       {
         "from": "vendor/whisper",
         "to": "whisper"
+      },
+      {
+        "from": "vendor/whisper-gpu",
+        "to": "whisper-gpu"
       },
       {
         "from": "vendor/szotar",

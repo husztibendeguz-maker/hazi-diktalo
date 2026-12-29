@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('hazi', {
   modelDownload: () => ipcRenderer.invoke('model-download'),
   onModelProgress: (cb) => ipcRenderer.on('model-progress', (_e, p) => cb(p)),
   transcribe: (wav, language) => ipcRenderer.invoke('transcribe', wav, language),
+  engine: () => ipcRenderer.invoke('engine'),
+  onEngine: (cb) => ipcRenderer.on('engine', (_e, v) => cb(v)),
   installUpdate: () => ipcRenderer.invoke('update-install'),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, s) => cb(s)),
   ready: () => ipcRenderer.send('ui-ready'),

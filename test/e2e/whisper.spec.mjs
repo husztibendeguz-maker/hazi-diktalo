@@ -17,3 +17,26 @@ test('zajos szünettel sem ismétli a mondatot', async () => {
     expect.soft(en).toBe('Jack said that because he had been to New York the previous summer, the next year he would like to go to Los Angeles.');
   } finally { w.stop(); }
 });
+
+const CPU = path.resolve('vendor/whisper/whisper-server.exe');
+const GPU = path.resolve('vendor/whisper-gpu/whisper-server.exe');
+const wav = () => fs.readFileSync('test/fixtures/zajos-en.wav');
+
+test('videokártyán is pontos; futás közbeni hiba után a processzoron folytatja', async () => {
+  test.skip(!MODEL || !process.env.HAZI_GPU, 'Nincs megadva a HAZI_MODEL vagy a HAZI_GPU');
+  const w = new Whisper(CPU, MODEL, GPU);
+  try {
+    expect(await w.transcribe(wav(), 'en')).toMatch(/^Jack said .* go to Los Angeles\.$/);
+    expect(w.engine).toBe('gpu');
+    w.child.kill();
+    expect(await w.transcribe(wav(), 'en')).toMatch(/^Jack said .* go to Los Angeles\.$/);
+  } finally { w.stop(); }
+});
+test('videokártyás változat nélkül a processzort használja', async () => {
+  test.skip(!MODEL, 'Nincs megadva a HAZI_MODEL');
+  // A processzoros változat a videokártyás helyén: elindul, de nincs videokártyája.
+  for (const gpu of [path.resolve('vendor/nincs.exe'), CPU]) {
+    const w = new Whisper(CPU, MODEL, gpu);
+    try { await w.start(); expect(w.engine).toBe('cpu'); } finally { w.stop(); }
+  }
+});

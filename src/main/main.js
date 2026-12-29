@@ -47,7 +47,8 @@ function start() {
   const modelDir = path.join(data, 'modell');
   const store = new Store(path.join(data, 'hazik'));
   const vendor = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../vendor');
-  whisper = new Whisper(path.join(vendor, 'whisper', 'whisper-server.exe'), path.join(modelDir, MODEL.file));
+  whisper = new Whisper(path.join(vendor, 'whisper', 'whisper-server.exe'), path.join(modelDir, MODEL.file),
+    path.join(vendor, 'whisper-gpu', 'whisper-server.exe'), (engine) => send('engine', engine));
 
   const correct = createSpeller(path.join(vendor, 'szotar'));
 
@@ -74,6 +75,7 @@ function start() {
     // Az angolhoz nem nyúlunk: ott a saját hibáidnak látszaniuk kell.
     return { raw: text, ...(language === 'hu' ? await correct(text) : { text, fixes: [] }) };
   });
+  ipcMain.handle('engine', () => whisper.engine);
   ipcMain.handle('update-install', () => installUpdate());
   ipcMain.once('ui-ready', () => { if (app.isPackaged) setupUpdates((s) => send('update', s)); });
 

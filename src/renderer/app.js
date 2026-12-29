@@ -306,6 +306,9 @@ $('model-go').onclick = async () => {
     $('model-go').hidden = false;
   }
 };
+const showEngine = (v) => { $('engine').textContent = { gpu: 'Felismerés: videokártyán', cpu: 'Felismerés: processzoron' }[v] ?? ''; };
+api.onEngine(showEngine);
+api.engine().then(showEngine);
 api.onUpdate(({ state, version }) => {
   $('update-note').textContent = { checking: '· frissítés keresése…', downloading: `· ${version} letöltése…`, current: '· naprakész', error: '· frissítés nem elérhető', ready: '' }[state];
   if (state === 'ready') { $('update').firstElementChild.textContent = `Elkészült az új verzió: ${version}.`; $('update').hidden = false; }
