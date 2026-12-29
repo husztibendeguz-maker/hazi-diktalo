@@ -44,8 +44,9 @@ export function nextEmpty(rows, busy = new Set(), after = null) {
   return hit ? { rowId: hit.rowId, field: hit.field } : null;
 }
 
-export const cleanText = (text) => {
-  const t = text.replace(/\s+/g, ' ').trim();
+export const cleanText = (text, language) => {
+  let t = text.replace(/\s+/g, ' ').trim();
+  if (language === 'en') t = t.replace(/(?<![\w'’.-])i(?=['’](?:m|ll|ve|d)\b|[\s,;!?]|$)/g, 'I');
   return t.charAt(0).toLocaleUpperCase('hu') + t.slice(1);
 };
 

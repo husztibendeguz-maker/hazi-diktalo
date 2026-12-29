@@ -31,6 +31,9 @@ test('szövegtisztítás és másolás', () => {
   assert.equal(cleanText(' Szia\n  világ. \n'), 'Szia világ.');
   assert.equal(cleanText(' ő itt van'), 'Ő itt van');
   assert.equal(cleanText(' '), '');
+  assert.equal(cleanText("if i had time, i'd go", 'en'), "If I had time, I'd go");
+  assert.equal(cleanText('see fig. i.e. this, wi-fi', 'en'), 'See fig. i.e. this, wi-fi');
+  assert.equal(cleanText('Pista i betűje', 'hu'), 'Pista i betűje');
   const hw = { title: 'Házi', rows: [{ hu: 'Alma', en: 'Apple' }, { hu: '', en: ' ' }, { hu: 'Körte', en: '' }] };
   assert.equal(toPlainText(hw), 'Házi\n\n1. Alma\n   Apple\n2. Körte\n   …\n');
   assert.match(toReviewPrompt(hw), /2\. Magyar: Körte\n   Angol: \(hiányzik\)/);
