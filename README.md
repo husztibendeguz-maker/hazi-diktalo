@@ -7,6 +7,7 @@ bediktálod az angol fordítást, és a program sorszámozott táblázatba írja
 a `Hazi-Diktalo-Setup-….exe` fájl. A program nincs aláírva, ezért a Windows első telepítéskor figyelmeztethet.
 
 - Első indításkor egyszer letölti a nyelvi modellt (kb. 550 MB).
+- Külön videokártyával sokkal gyorsabb, és egy pontosabb modellt is felajánl (1,1 GB).
 - A beszédfelismerés a gépeden fut, a hangod és a házijaid nem kerülnek fel az internetre.
 - Minden indításkor megnézi, van-e új verzió.
 

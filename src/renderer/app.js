@@ -306,7 +306,30 @@ $('model-go').onclick = async () => {
     $('model-go').hidden = false;
   }
 };
-const showEngine = (v) => { $('engine').textContent = { gpu: 'Felismerés: videokártyán', cpu: 'Felismerés: processzoron' }[v] ?? ''; };
+let bigBusy = false;
+async function showEngine(v) {
+  const big = await api.bigReady();
+  $('engine').textContent = { gpu: `Felismerés: videokártyán${big ? ', pontosabb modell' : ''}`, cpu: 'Felismerés: processzoron' }[v] ?? '';
+  if (!bigBusy) $('big').hidden = big || v !== 'gpu' || later;
+}
+let later = false;
+$('big-no').onclick = () => { later = true; $('big').hidden = true; };
+api.onBigProgress((p) => { $('big-bar').value = p; $('big-text').textContent = p < 1 ? `Pontosabb modell letöltése: ${Math.floor(p * 100)}%. Közben nyugodtan diktálhatsz.` : 'Letöltött fájl ellenőrzése…'; });
+$('big-go').onclick = async () => {
+  bigBusy = true;
+  $('big-go').hidden = $('big-no').hidden = true;
+  $('big-bar').hidden = false;
+  try {
+    await api.bigDownload();
+    $('big').hidden = true;
+    toast('Kész, mostantól a pontosabb modell ismeri fel a mondatokat.');
+  } catch {
+    $('big-text').textContent = 'A letöltés megszakadt. Ellenőrizd az internetet, onnan folytatom, ahol abbamaradt.';
+    $('big-go').textContent = 'Folytatás';
+    $('big-go').hidden = $('big-no').hidden = false;
+  }
+  bigBusy = false;
+};
 api.onEngine(showEngine);
 api.engine().then(showEngine);
 api.onUpdate(({ state, version }) => {

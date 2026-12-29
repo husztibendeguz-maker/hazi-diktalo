@@ -40,3 +40,22 @@ test('videokártyás változat nélkül a processzort használja', async () => {
     try { await w.start(); expect(w.engine).toBe('cpu'); } finally { w.stop(); }
   }
 });
+test('videokártyán a pontosabb, hiba után a processzoron az alap modell fut', async () => {
+  const BIG = process.env.HAZI_BIG;
+  test.skip(!MODEL || !process.env.HAZI_GPU || !BIG, 'Nincs megadva a HAZI_MODEL, HAZI_GPU vagy HAZI_BIG');
+  let big = false;
+  const w = new Whisper(CPU, MODEL, GPU, () => {}, () => (big ? BIG : MODEL));
+  try {
+    await w.start();
+    expect(w.child.spawnargs).toContain(path.basename(MODEL));
+    big = true;
+    await w.restart();
+    expect(w.child.spawnargs).toContain(path.basename(BIG));
+    expect(await w.transcribe(fs.readFileSync('test/fixtures/zajos-hu.wav'), 'hu')).toMatch(/^Azt mondta a feleségem.*mert már késő volt\.$/);
+    w.dropGpu();
+    w.starting = null;
+    await w.start();
+    expect(w.engine).toBe('cpu');
+    expect(w.child.spawnargs).toContain(path.basename(MODEL));
+  } finally { w.stop(); }
+});

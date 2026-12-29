@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, session, clipboard, shell, net, dialog } = 
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { Store } = require('./store');
-const { MODEL, isReady, download } = require('./model');
+const { MODEL, BIG_MODEL, isReady, download } = require('./model');
 const { Whisper } = require('./whisper');
 const { createSpeller } = require('./speller');
 const { setupUpdates, installUpdate } = require('./updater');
@@ -13,7 +13,7 @@ if (!app.isPackaged && process.env.HAZI_DATA) app.setPath('userData', process.en
 const PAGE = path.join(__dirname, '../renderer/index.html');
 let win;
 let whisper;
-let downloading = null;
+const downloads = new Map();
 
 const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
 
@@ -48,7 +48,14 @@ function start() {
   const store = new Store(path.join(data, 'hazik'));
   const vendor = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../vendor');
   whisper = new Whisper(path.join(vendor, 'whisper', 'whisper-server.exe'), path.join(modelDir, MODEL.file),
-    path.join(vendor, 'whisper-gpu', 'whisper-server.exe'), (engine) => send('engine', engine));
+    path.join(vendor, 'whisper-gpu', 'whisper-server.exe'), (engine) => send('engine', engine),
+    () => path.join(modelDir, isReady(modelDir, BIG_MODEL) ? BIG_MODEL.file : MODEL.file));
+  const fetchModel = (model, channel) => {
+    if (!downloads.has(model)) {
+      downloads.set(model, download(modelDir, (p) => send(channel, p), (u, o) => net.fetch(u, o), model).finally(() => downloads.delete(model)));
+    }
+    return downloads.get(model);
+  };
 
   const correct = createSpeller(path.join(vendor, 'szotar'));
 
@@ -66,9 +73,13 @@ function start() {
   ipcMain.handle('version', () => app.getVersion());
   ipcMain.handle('model-ready', () => isReady(modelDir));
   ipcMain.handle('model-download', async () => {
-    downloading ??= download(modelDir, (p) => send('model-progress', p), (u, o) => net.fetch(u, o)).finally(() => { downloading = null; });
-    await downloading;
+    await fetchModel(MODEL, 'model-progress');
     whisper.start().catch(() => {});
+  });
+  ipcMain.handle('big-ready', () => isReady(modelDir, BIG_MODEL));
+  ipcMain.handle('big-download', async () => {
+    await fetchModel(BIG_MODEL, 'big-progress');
+    await whisper.restart();
   });
   ipcMain.handle('transcribe', async (_e, wav, language) => {
     const text = await whisper.transcribe(wav, language);

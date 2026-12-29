@@ -18,8 +18,10 @@ const freePort = () => new Promise((resolve, reject) => {
 });
 
 class Whisper {
+  // gpuModel(): a videokártyán használt modell útvonala; a processzoron mindig a modelPath fut.
   // gpuExe: a videokártyás változat; ha nem használható, magától az exe-re vált.
-  constructor(exe, modelPath, gpuExe = null, onEngine = () => {}) {
+  constructor(exe, modelPath, gpuExe = null, onEngine = () => {}, gpuModel = () => modelPath) {
+    this.gpuModel = gpuModel;
     this.exe = exe;
     this.gpuExe = gpuExe;
     this.onEngine = onEngine;
@@ -37,9 +39,9 @@ class Whisper {
 
   async launch() {
     if (this.gpuExe) {
-      try { return await this.launchEngine(this.gpuExe, 'gpu'); } catch { this.dropGpu(); }
+      try { return await this.launchEngine(this.gpuExe, 'gpu', this.gpuModel()); } catch { this.dropGpu(); }
     }
-    return this.launchEngine(this.exe, 'cpu');
+    return this.launchEngine(this.exe, 'cpu', this.modelPath);
   }
 
   dropGpu() {
@@ -48,13 +50,13 @@ class Whisper {
     this.child = null;
   }
 
-  async launchEngine(exe, engine) {
+  async launchEngine(exe, engine, modelPath) {
     const port = await freePort();
     const threads = Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2)));
-    const dir = path.dirname(this.modelPath);
+    const dir = path.dirname(modelPath);
     fs.copyFileSync(path.join(path.dirname(this.exe), VAD), path.join(dir, VAD));
     // A modellt a saját mappájából, relatív névvel nyitjuk: így az ékezetes útvonal sem gond.
-    const child = spawn(exe, ['-m', path.basename(this.modelPath), '--host', '127.0.0.1', '--port', String(port), '-t', String(threads),
+    const child = spawn(exe, ['-m', path.basename(modelPath), '--host', '127.0.0.1', '--port', String(port), '-t', String(threads),
       // -nt: egyetlen körben dolgozik; időbélyegekkel a mondat utáni zajt külön körben
       // dolgozná fel, és megismételné a mondatot. --vad: a nem beszéd részek kivágása.
       '-nt', '--vad', '-vm', VAD, '-vp', '200', '-bs', '5'],
@@ -117,6 +119,12 @@ class Whisper {
     const body = await res.json();
     if (!res.ok || typeof body.text !== 'string') throw new Error(body.error || 'A felismerés nem sikerült');
     return cleanText(body.text, language);
+  }
+
+  // Új modellnél: a sorban álló mondatok után indul újra.
+  restart() {
+    this.queue = this.queue.then(() => { this.stop(); return this.start(); }).catch(() => {});
+    return this.queue;
   }
 
   stop() {

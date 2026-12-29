@@ -9,6 +9,14 @@ const MODEL = {
   sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
 };
 
+// Pontosabb, de nagyobb: csak videokártyával elég gyors.
+const BIG_MODEL = {
+  file: 'ggml-large-v3-q5_0.bin',
+  url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin',
+  size: 1081140203,
+  sha256: 'd75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1',
+};
+
 const sizeOf = (file) => (fs.existsSync(file) ? fs.statSync(file).size : 0);
 
 async function sha256(file) {
@@ -49,4 +57,4 @@ async function download(dir, onProgress, fetchFn = fetch, model = MODEL) {
   fs.renameSync(part, target);
 }
 
-module.exports = { MODEL, isReady, download };
+module.exports = { MODEL, BIG_MODEL, isReady, download };

@@ -101,3 +101,21 @@ test('a helyesírás-javítás látszik és visszavonható', async () => {
   await expect(cell(0, 'hu')).toHaveValue('Rossz osztázatot kapott.');
   await expect(page.locator('.note')).toHaveCount(0);
 });
+
+test('a pontosabb modell felajánlása, megszakadt letöltés és siker', async () => {
+  await launch();
+  await app.evaluate(({ ipcMain }) => {
+    let ready = false; let tries = 0;
+    for (const c of ['engine', 'big-ready', 'big-download']) ipcMain.removeHandler(c);
+    ipcMain.handle('engine', () => 'gpu');
+    ipcMain.handle('big-ready', () => ready);
+    ipcMain.handle('big-download', (e) => { e.sender.send('big-progress', 0.5); if (!tries++) throw new Error('nincs net'); ready = true; e.sender.send('engine', 'gpu'); });
+  });
+  await page.reload();
+  await expect(page.locator('#big')).toBeVisible();
+  await page.locator('#big-go').click();
+  await expect(page.locator('#big-text')).toContainText('megszakadt');
+  await page.getByRole('button', { name: 'Folytatás' }).click();
+  await expect(page.locator('#big')).toBeHidden();
+  await expect(page.locator('#engine')).toHaveText('Felismerés: videokártyán, pontosabb modell');
+});
