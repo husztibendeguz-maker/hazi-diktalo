@@ -28,22 +28,51 @@ function best(word, dict) {
     .sort((a, b) => a.d - b.d);
   const [first, second] = ranked;
   const size = letters(word).length;
-  const limit = size >= 7 ? 1 : size >= 3 ? 0.4 : 0;
+  // A legfeljebb háromhangos ismeretlen szó többnyire rag vagy rövidítés (ban, től, kb).
+  if (size <= 3) return null;
+  const limit = size >= 7 ? 1 : 0.4;
   if (!first || first.d > limit) return null;
   if (second && second.d - first.d < 0.3) return null;
   return first;
 }
 
-const isUpper = (w) => w[0] !== w[0].toLocaleLowerCase('hu');
 const likeCase = (from, to) => (isUpper(from) ? to[0].toLocaleUpperCase('hu') + to.slice(1) : to);
 
-// dict: { ok(szó), suggest(szó) } -> { text, fixes: [{ from, to }] }
+const isUpper = (w) => w[0] !== w[0].toLocaleLowerCase('hu');
+
+// Az „-e” kérdőszó beszédben összefolyik a szomszédaival: „megtenném-e nekik” helyett
+// „megtennéme nekik”, „megtenné menekik” vagy „megtenném e nekik” lesz belőle.
+// Visszaadja: { from, words } (az előző és az aktuális szó helyére), vagy null.
+function questionE(prev, word, dict) {
+  if (word === 'e') return prev && dict.isVerb(prev) ? { from: `${prev} e`, words: [`${prev}-e`, ''] } : null;
+  if (dict.ok(word)) return null;
+  if (isUpper(word) && word.length < 6) return null; // név: Hale
+  if (word.endsWith('e') && dict.isVerb(word.slice(0, -1))) return { from: word, words: [prev, `${word.slice(0, -1)}-e`] };
+  for (let k = 0; prev && k <= 2; k += 1) {
+    const verb = prev + word.slice(0, k);
+    const rest = word.slice(k + 1);
+    if (word[k] === 'e' && rest.length >= 2 && dict.ok(rest) && dict.isVerb(verb)) return { from: `${prev} ${word}`, words: [`${verb}-e`, rest] };
+  }
+  return null;
+}
+
+// dict: { ok(szó), suggest(szó), isVerb(szó) } -> { text, fixes: [{ from, to }] }
 export function correct(text, dict) {
   const parts = text.split(/(\p{L}+(?:-\p{L}+)*)/u); // páratlan index: szó
   const fixes = [];
   for (let i = 1; i < parts.length; i += 2) {
     const word = parts[i];
-    if (word.includes('-') || dict.ok(word)) continue;
+    if (word.includes('-')) continue;
+    const prev = parts[i - 1] === ' ' ? parts[i - 2] : undefined;
+    const q = questionE(prev, word, dict);
+    if (q) {
+      if (prev) [parts[i - 2]] = q.words;
+      [, parts[i]] = q.words;
+      if (!parts[i]) parts[i - 1] = '';
+      fixes.push({ from: q.from, to: q.words.filter((w) => w && (w !== prev || q.from.startsWith(`${prev} `))).join(' ') });
+      continue;
+    }
+    if (dict.ok(word)) continue;
     const start = i === 1 || /[.!?]\s/.test(parts[i - 1]);
     // Mondat közben a nagybetűs ismeretlen szó név. Mondat elején csak hosszú szónál javítunk.
     if (isUpper(word) && (!start || word.length < 8)) continue;
@@ -53,7 +82,7 @@ export function correct(text, dict) {
     const next = parts[i + 2];
     if (parts[i + 1] === ' ' && next && next.length <= 2 && word.length >= 5 && !isUpper(next)) {
       const joined = best(word + next, dict);
-      if (joined && (!hit || joined.d < hit.d)) {
+      if (joined && joined.d <= 0.4 && (!hit || joined.d < hit.d)) {
         hit = joined;
         from = `${word} ${next}`;
         parts[i + 1] = '';
