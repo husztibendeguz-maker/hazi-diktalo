@@ -40,7 +40,7 @@ class Whisper {
     const child = spawn(this.exe, ['-m', path.basename(this.modelPath), '--host', '127.0.0.1', '--port', String(port), '-t', String(threads),
       // -nt: egyetlen körben dolgozik; időbélyegekkel a mondat utáni zajt külön körben
       // dolgozná fel, és megismételné a mondatot. --vad: a nem beszéd részek kivágása.
-      '-nt', '--vad', '-vm', VAD, '-vp', '200'],
+      '-nt', '--vad', '-vm', VAD, '-vp', '200', '-bs', '5'],
       { cwd: dir, windowsHide: true, stdio: 'ignore' });
     this.child = child;
     let failure = null;

@@ -4,6 +4,8 @@
 - OpenBLAS (BSD-3-Clause) – https://github.com/OpenMathLib/OpenBLAS
 - Whisper nyelvi modell (MIT) – https://github.com/openai/whisper
 - Silero VAD (MIT) – https://github.com/snakers4/silero-vad
+- Magyar Ispell szótár (MPL-2.0 vagy LGPL-3.0+), Németh László és Godó Ferenc – https://github.com/LibreOffice/dictionaries
+- hunspell-wasm / Hunspell (MPL-1.1, GPL-2.0 vagy LGPL-2.1) – https://github.com/rotemdan/hunspell-wasm
 - electron-updater (MIT) – https://github.com/electron-userland/electron-builder
 
 ## ggml-org/whisper.cpp

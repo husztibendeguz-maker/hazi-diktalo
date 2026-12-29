@@ -81,3 +81,23 @@ test('csendnél a szóköz nem lép tovább és nem ír be semmit', async () => 
   await expect(page.locator('#rows tr')).toHaveCount(1);
   await expect(cell(0, 'hu')).toHaveValue('');
 });
+
+test('a helyesírás-javítás látszik és visszavonható', async () => {
+  await launch('par.wav');
+  // A felismerőt helyettesítjük, a javító és a felület valódi.
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('model-ready');
+    ipcMain.handle('model-ready', () => true);
+    ipcMain.removeHandler('transcribe');
+    ipcMain.handle('transcribe', () => ({ raw: 'Rossz osztázatot kapott.', text: 'Rossz osztályzatot kapott.', fixes: [{ from: 'osztázatot', to: 'osztályzatot' }] }));
+  });
+  await page.reload();
+  await page.locator('#mic').click();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Escape');
+  await expect(cell(0, 'hu')).toHaveValue('Rossz osztályzatot kapott.');
+  await expect(page.locator('.note')).toContainText('Javítva: osztázatot → osztályzatot');
+  await page.getByRole('button', { name: 'Vissza', exact: true }).click();
+  await expect(cell(0, 'hu')).toHaveValue('Rossz osztázatot kapott.');
+  await expect(page.locator('.note')).toHaveCount(0);
+});

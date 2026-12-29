@@ -1,4 +1,4 @@
-// Letölti és ellenőrzi a whisper.cpp hivatalos Windows-kiadását a vendor/whisper mappába.
+// Letölti és ellenőrzi a whisper.cpp hivatalos Windows-kiadását és a LibreOffice magyar szótárát.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,10 +11,18 @@ const KEEP = /^(whisper-server\.exe|whisper\.dll|ggml.*\.dll|libopenblas\.dll)$/
 const VAD = 'ggml-silero-v6.2.0.bin';
 const VAD_URL = `https://huggingface.co/ggml-org/whisper-vad/resolve/main/${VAD}`;
 const VAD_SHA = '2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987';
+const DICT_URL = 'https://raw.githubusercontent.com/LibreOffice/dictionaries/74b6ae2a2df22fd9d6e253f0391ac3a67cb7b3f8/hu_HU/';
+const DICT = {
+  'hu_HU.aff': 'f3a2748dd535cfde2142ab17d0f7f8e4787b03fb25a60829c69ac8d493db4802',
+  'hu_HU.dic': '97293d670ad4a3b8e7eebef7e25c6e8e939b914c64b6b4672b2bf416b768f990',
+  'README_hu_HU.txt': '52b17fc3d53b6935eab747a71894507d702f7f0fde379c819c16cc803005fc84',
+};
+const ALL = [SHA, VAD_SHA, ...Object.values(DICT)].join('\n');
+const dictOut = path.resolve('vendor/szotar');
 const out = path.resolve('vendor/whisper');
 const stamp = path.join(out, 'VERSION');
 
-if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === SHA + VAD_SHA) process.exit(0);
+if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === ALL) process.exit(0);
 async function get(url, sha) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Letöltési hiba: ${res.status}`);
@@ -32,5 +40,7 @@ execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', '
 for (const f of fs.readdirSync(path.join(tmp, 'Release')).filter((n) => KEEP.test(n))) fs.copyFileSync(path.join(tmp, 'Release', f), path.join(out, f));
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.writeFileSync(path.join(out, VAD), vad);
-fs.writeFileSync(stamp, SHA + VAD_SHA);
+fs.mkdirSync(dictOut, { recursive: true });
+await Promise.all(Object.entries(DICT).map(async ([f, sha]) => fs.writeFileSync(path.join(dictOut, f), await get(DICT_URL + f, sha))));
+fs.writeFileSync(stamp, ALL);
 console.log(`whisper.cpp ${TAG} kész`);

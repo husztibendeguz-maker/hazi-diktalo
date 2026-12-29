@@ -4,6 +4,7 @@ const { pathToFileURL } = require('node:url');
 const { Store } = require('./store');
 const { MODEL, isReady, download } = require('./model');
 const { Whisper } = require('./whisper');
+const { createSpeller } = require('./speller');
 const { setupUpdates, installUpdate } = require('./updater');
 
 // Csak fejlesztéskor és teszteléskor: külön adatmappa.
@@ -48,6 +49,8 @@ function start() {
   const vendor = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../vendor');
   whisper = new Whisper(path.join(vendor, 'whisper', 'whisper-server.exe'), path.join(modelDir, MODEL.file));
 
+  const correct = createSpeller(path.join(vendor, 'szotar'));
+
   const own = pathToFileURL(PAGE).href;
   session.defaultSession.setPermissionRequestHandler((wc, permission, done, details) =>
     done(permission === 'media' && wc.getURL() === own && (details.mediaTypes || []).every((t) => t === 'audio')));
@@ -66,7 +69,11 @@ function start() {
     await downloading;
     whisper.start().catch(() => {});
   });
-  ipcMain.handle('transcribe', (_e, wav, language) => whisper.transcribe(wav, language));
+  ipcMain.handle('transcribe', async (_e, wav, language) => {
+    const text = await whisper.transcribe(wav, language);
+    // Az angolhoz nem nyúlunk: ott a saját hibáidnak látszaniuk kell.
+    return { raw: text, ...(language === 'hu' ? await correct(text) : { text, fixes: [] }) };
+  });
   ipcMain.handle('update-install', () => installUpdate());
   ipcMain.once('ui-ready', () => { if (app.isPackaged) setupUpdates((s) => send('update', s)); });
 

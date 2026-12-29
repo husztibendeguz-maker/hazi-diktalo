@@ -13,6 +13,7 @@ let live = null; // { cell, single, before }
 let recorder = null;
 let opening = false;
 const jobs = new Map(); // mező -> { state: 'busy' | 'error', message, retry }
+const fixed = new Map(); // mező -> { raw, text, fixes }: automatikus helyesírás-javítás
 const timers = new Map();
 
 /* ---------- mentés ---------- */
@@ -64,7 +65,7 @@ function renderRows() {
       const area = el('textarea', { rows: 1, value: row[field], lang: field, spellcheck: false });
       area.setAttribute('aria-label', `${i + 1}. mondat, ${LANG[field]}`);
       const hw = current;
-      area.oninput = () => { row[field] = area.value; tr.classList.toggle('empty', !row.hu.trim() && !row.en.trim()); fit(area); changed(hw); };
+      area.oninput = () => { row[field] = area.value; if (fixed.delete(td.dataset.key)) renderState(); tr.classList.toggle('empty', !row.hu.trim() && !row.en.trim()); fit(area); changed(hw); };
       const redo = el('button', { className: 'redo', title: 'Újradiktálás', onclick: () => redictate(row.id, field) }, micIcon());
       redo.setAttribute('aria-label', `${i + 1}. mondat, ${LANG[field]}: újradiktálás`);
       const td = el('td', { className: 'cell' }, area, redo);
@@ -90,6 +91,7 @@ function renderState() {
     if (isLive) td.append(el('span', { className: 'note', textContent: 'Figyelek…' }));
     else if (job?.state === 'busy') td.append(el('span', { className: 'note', textContent: 'Leírom…' }));
     else if (job) td.append(el('span', { className: 'note bad', textContent: job.message }, el('button', { textContent: 'Újra', onclick: job.retry })));
+    else if (fixed.has(td.dataset.key)) td.append(fixNote(td.dataset.key));
   }
   $('mic').textContent = live ? 'Leállítás (Esc)' : 'Diktálás indítása';
   $('mic').setAttribute('aria-pressed', String(Boolean(live)));
@@ -99,6 +101,20 @@ function renderState() {
     status(`Mondd a(z) ${n}. mondatot: ${LANG[live.cell.field].toUpperCase()}. ${live.single ? 'Szóköz: kész.' : 'Szóköz: következő mező.'}`);
     document.querySelector('td.live')?.scrollIntoView({ block: 'nearest' });
   }
+}
+function fixNote(key) {
+  const { fixes } = fixed.get(key);
+  return el('span', { className: 'note' }, `Javítva: ${fixes.map((f) => `${f.from} → ${f.to}`).join(', ')}`,
+    el('button', { textContent: 'Vissza', title: 'Az eredetileg felismert szöveg visszaállítása', onclick: () => undoFix(key) }));
+}
+function undoFix(key) {
+  const { raw, text } = fixed.get(key);
+  const [rowId, field] = key.split(':');
+  const row = rowOf(current, rowId);
+  row[field] = row[field].replace(text, () => raw);
+  fixed.delete(key);
+  changed(current);
+  renderRows();
 }
 const status = (text) => { $('status').textContent = text; };
 const idle = () => status(modelReady ? 'Az első üres mezőnél kezdem. Szóközzel lépsz tovább.' : 'A diktáláshoz előbb töltsd le a nyelvi modellt.');
@@ -204,10 +220,12 @@ function recognize(hw, cell, before, audio) {
   const key = cellKey(cell.rowId, cell.field);
   const run = async () => {
     jobs.set(key, { state: 'busy' });
+    fixed.delete(key);
     renderState();
     try {
-      const text = await api.transcribe(await audio, cell.field);
+      const { raw, text, fixes } = await api.transcribe(await audio, cell.field);
       jobs.delete(key);
+      if (fixes.length) fixed.set(key, { raw, text, fixes });
       const row = rowOf(hw, cell.rowId);
       if (row) {
         row[cell.field] = mergeResult(before, row[cell.field], text);
