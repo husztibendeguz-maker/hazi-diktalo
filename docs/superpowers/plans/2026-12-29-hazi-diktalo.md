@@ -15,7 +15,7 @@ a felület a felvételt és a táblázatot. A tiszta logika a `src/shared/core.m
 - [x] `store.js`: atomikus mentés, sérült fájl félretétele + tesztek
 - [x] `model.js`: folytatható letöltés, SHA-256 + tesztek; `whisper.js`: szerver és sorba állított felismerés
 - [x] felület + végponttól végpontig teszt valódi beszédfájllal
-- [ ] telepítő, `updater.js`, GitHub-kiadás, frissítés próbája két verzióval
+- [x] telepítő, `updater.js`, GitHub-kiadás, frissítés próbája két verzióval
 
 ## Kiemelt hibalehetőségek
 - csend vagy véletlen szóköz: a mezőben marad, nem nyit új sort
