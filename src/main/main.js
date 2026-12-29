@@ -84,7 +84,7 @@ function start() {
   ipcMain.handle('transcribe', async (_e, wav, language) => {
     const text = await whisper.transcribe(wav, language);
     // Az angolhoz nem nyúlunk: ott a saját hibáidnak látszaniuk kell.
-    return { raw: text, ...(language === 'hu' ? await correct(text) : { text, fixes: [] }) };
+    return language === 'hu' ? (await correct(text)).text : text;
   });
   ipcMain.handle('engine', () => whisper.engine);
   ipcMain.handle('update-install', () => installUpdate());
