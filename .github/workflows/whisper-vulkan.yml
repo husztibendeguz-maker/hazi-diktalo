@@ -1,0 +1,44 @@
+# A whisper.cpp videokártyás (Vulkan) Windows-változatának lefordítása. Kézzel indítható.
+name: whisper-vulkan
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  WHISPER_COMMIT: 5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec # b5907
+  VULKAN_VERSION: 1.4.370.0
+  VULKAN_SHA256: 05b984f7279c82b5e4cee9db326ade1f759230fa07a37f5f1f486f158f3a4102
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: ${{ env.WHISPER_COMMIT }}
+          persist-credentials: false
+      - name: Vulkan SDK
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\vulkan.exe"
+          curl.exe -sSfL -o $f "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe"
+          if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $env:VULKAN_SHA256) { throw 'Hibás ellenőrző összeg' }
+          Start-Process -Wait $f -ArgumentList '--root', 'C:\VulkanSDK', '--accept-licenses', '--default-answer', '--confirm-command', 'install'
+          if (-not (Test-Path C:\VulkanSDK\Bin\glslc.exe)) { throw 'A Vulkan SDK nem települt' }
+          "VULKAN_SDK=C:\VulkanSDK" >> $env:GITHUB_ENV
+          "C:\VulkanSDK\Bin" >> $env:GITHUB_PATH
+      - name: Fordítás
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 -DBUILD_SHARED_LIBS=ON -DGGML_VULKAN=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DWHISPER_BUILD_TESTS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item build\bin\Release\whisper-server.exe, build\bin\Release\whisper.dll, build\bin\Release\ggml*.dll, LICENSE out
+          Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-vulkan-x64
+          path: out
+          if-no-files-found: error
